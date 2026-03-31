@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terminal Label</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      background: rgba(30, 30, 30, 0.92);
+      color: #e0e0e0;
+      height: 48px;
+      overflow: hidden;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+
+    .color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      margin-left: 12px;
+      flex-shrink: 0;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .color-dot:hover {
+      transform: scale(1.2);
+      filter: brightness(1.2);
+    }
+
+    .label-input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 0 14px;
+      letter-spacing: 0.3px;
+      -webkit-app-region: no-drag;
+    }
+
+    .label-input::placeholder {
+      color: rgba(255, 255, 255, 0.28);
+      font-weight: 400;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-right: 10px;
+      -webkit-app-region: no-drag;
+    }
+
+    .btn {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="color-dot" id="colorDot" title="Click to change color"></div>
+  <input
+    class="label-input"
+    id="labelInput"
+    type="text"
+    placeholder="Label this terminal..."
+    spellcheck="false"
+    autofocus
+  />
+  <div class="actions">
+    <button class="btn" id="addBtn" title="New label (⌘N)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    </button>
+    <button class="btn" id="closeBtn" title="Close this label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    const colors = [
+      "#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c",
+      "#4dabf7", "#9775fa", "#f783ac", "#20c997",
+      "#ff922b", "#a9e34b", "#66d9e8", "#e599f7",
+    ];
+
+    let colorIndex = Math.floor(Math.random() * colors.length);
+    const dot = document.getElementById("colorDot");
+    const input = document.getElementById("labelInput");
+
+    dot.style.background = colors[colorIndex];
+
+    function sync() {
+      window.labelAPI.updateLabel({ label: input.value, colorIndex });
+    }
+
+    window.labelAPI.onRestore((data) => {
+      if (data.label) input.value = data.label;
+      if (data.colorIndex >= 0) {
+        colorIndex = data.colorIndex;
+        dot.style.background = colors[colorIndex];
+      }
+    });
+
+    dot.addEventListener("click", () => {
+      colorIndex = (colorIndex + 1) % colors.length;
+      dot.style.background = colors[colorIndex];
+      sync();
+    });
+
+    input.addEventListener("input", sync);
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      window.labelAPI.newLabel();
+    });
+
+    document.getElementById("closeBtn").addEventListener("click", () => {
+      window.labelAPI.closeLabel();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey && e.key === "n") {
+        e.preventDefault();
+        window.labelAPI.newLabel();
+      }
+    });
+
+    input.focus();
+  </script>
+</body>
+</html>
